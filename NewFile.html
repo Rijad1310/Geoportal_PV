@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+    <meta charset="UTF-8">
+    <title>Geoportal Opštine Pljevlja</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/openlayers/openlayers.github.io@master/en/v6.15.1/css/ol.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <style>
+        body { margin: 0; padding: 0; font-family: 'Roboto', sans-serif; overflow: hidden; background-color: #f4f7f6; }
+        #map { width: 100vw; height: 100vh; }
+
+        /* Gornji Logo i Naslov - FIKSIRAN GRB */
+        .branding {
+            position: absolute; top: 15px; left: 20px; z-index: 1001;
+            display: flex; align-items: center; background: white;
+            padding: 10px 20px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            border-left: 5px solid #1a73e8;
+        }
+        .branding img { 
+            height: 50px; 
+            width: auto; 
+            margin-right: 15px; 
+            display: block;
+        }
+        .branding h1 { margin: 0; font-size: 20px; color: #2c3e50; text-transform: uppercase; letter-spacing: 1px; font-weight: 900; }
+
+        /* Pretraga - Spuštena ISPOD brendinga */
+        .search-container {
+            position: absolute; top: 95px; left: 20px; z-index: 1000;
+            display: flex; align-items: center; background: white;
+            padding: 5px 15px; border-radius: 25px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15); width: 320px;
+        }
+        .search-container input { border: none; outline: none; flex: 1; padding: 10px; font-size: 15px; }
+        .search-btn { background: none; border: none; cursor: pointer; color: #1a73e8; font-size: 18px; }
+
+        /* Panel Slojeva */
+        #layer-switcher {
+            position: absolute; top: 20px; right: 20px; z-index: 1000;
+            background: white; padding: 15px; border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2); width: 250px;
+        }
+        .header-panel { font-weight: bold; margin-bottom: 12px; color: #202124; border-bottom: 1px solid #eee; padding-bottom: 8px; text-align: center; }
+
+        /* Skrolabilna Legenda ISPOD slojeva */
+        #legend-wrapper {
+            position: absolute; top: 380px; right: 20px; z-index: 999;
+            width: 250px; max-height: 280px;
+            overflow-y: auto; background: white; padding: 12px; border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+            display: none;
+        }
+        .legend-card { margin-bottom: 15px; border-bottom: 1px solid #f0f0f0; padding-bottom: 10px; }
+        .legend-card img { width: 100%; border-radius: 4px; margin-top: 8px; border: 1px solid #eee; }
+        .legend-card span { font-size: 13px; font-weight: bold; color: #2c3e50; display: block; }
+
+        /* Alati na dnu */
+        .measure-bar {
+            position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%);
+            z-index: 1000; background: white; display: flex;
+            padding: 10px 25px; border-radius: 50px; box-shadow: 0 5px 25px rgba(0,0,0,0.2); gap: 20px;
+        }
+        .tool-btn { background: none; border: none; cursor: pointer; font-size: 14px; font-weight: 500; color: #3c4043; display: flex; align-items: center; gap: 10px; transition: 0.3s; }
+        .tool-btn:hover { color: #1a73e8; }
+        .tool-btn i { font-size: 18px; color: #1a73e8; }
+
+        /* Popup */
+        .ol-popup { position: absolute; background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 12px rgba(0,0,0,0.3); min-width: 200px; }
+        
+        /* Skrol bar stil */
+        #legend-wrapper::-webkit-scrollbar { width: 6px; }
+        #legend-wrapper::-webkit-scrollbar-thumb { background: #ccc; border-radius: 10px; }
+    </style>
+</head>
+<body>
+
+    <div class="branding">
+        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/1/12/Coat_of_arms_of_Pljevlja.png/150px-Coat_of_arms_of_Pljevlja.png" alt="Grb Pljevlja">
+        <h1>Geoportal Pljevlja</h1>
+    </div>
+
+    <div class="search-container">
+        <input type="text" id="searchInput" placeholder="Pretraži lokaciju u Pljevljima...">
+        <button class="search-btn" onclick="pretrazi()"><i class="fas fa-search"></i></button>
+    </div>
+
+    <div id="layer-switcher">
+        <div class="header-panel">Slojevi Mape</div>
+        <input type="checkbox" id="osmCheck" checked> OSM Podloga<br>
+        <input type="checkbox" id="satelitCheck"> Satelit<br>
+        <hr>
+        <div style="font-size: 11px; font-weight: bold; color: #95a5a6; margin-bottom: 5px;">RASTERSKE ANALIZE</div>
+        <input type="checkbox" id="dmtCheck"> DMT Teren<br>
+        <input type="checkbox" id="nagibCheck"> Nagib Terena<br>
+        <input type="checkbox" id="aspectCheck"> Ekspozicija (Aspect)<br>
+        <hr>
+        <div style="font-size: 11px; font-weight: bold; color: #95a5a6; margin-bottom: 5px;">VEKTORSKI PODACI</div>
+        <input type="checkbox" id="puteviCheck" checked> Putna mreža<br>
+        <input type="checkbox" id="objektiCheck"> Objekti<br>
+        <input type="checkbox" id="izohipseCheck"> Izohipse<br>
+        <input type="checkbox" id="graniceCheck" checked> Granica opštine
+    </div>
+
+    <div id="legend-wrapper">
+        <div id="leg-dmt" class="legend-card" style="display:none;">
+            <span><i class="fas fa-layer-group"></i> Legenda: DMT</span>
+            <img src="http://localhost:8080/geoserver/wms?REQUEST=GetLegendGraphic&VERSION=1.0.0&FORMAT=image/png&LAYER=Geoportal_PV:DMT Opštine Pljevlja">
+        </div>
+        <div id="leg-nagib" class="legend-card" style="display:none;">
+            <span><i class="fas fa-mountain"></i> Legenda: Nagib</span>
+            <img src="http://localhost:8080/geoserver/wms?REQUEST=GetLegendGraphic&VERSION=1.0.0&FORMAT=image/png&LAYER=Geoportal_PV:Nagib terena">
+        </div>
+        <div id="leg-aspect" class="legend-card" style="display:none;">
+            <span><i class="fas fa-compass"></i> Legenda: Ekspozicija</span>
+            <img src="http://localhost:8080/geoserver/wms?REQUEST=GetLegendGraphic&VERSION=1.0.0&FORMAT=image/png&LAYER=Geoportal_PV:Aspect">
+        </div>
+    </div>
+
+    <div class="measure-bar">
+        <button class="tool-btn" onclick="startMeasure('LineString')"><i class="fas fa-ruler"></i> Dužina</button>
+        <button class="tool-btn" onclick="startMeasure('Polygon')"><i class="fas fa-draw-polygon"></i> Površina</button>
+        <button class="tool-btn" onclick="clearMeasure()" style="color:#d93025;"><i class="fas fa-undo"></i> Reset</button>
+    </div>
+
+    <div id="popup" class="ol-popup" style="display:none"><div id="popup-content"></div></div>
+    <div id="map"></div>
+
+    <script src="https://cdn.jsdelivr.net/gh/openlayers/openlayers.github.io@master/en/v6.15.1/build/ol.js"></script>
+    <script>
+        // --- INICIJALIZACIJA SLOJEVA ---
+        var osmSloj = new ol.layer.Tile({ source: new ol.source.OSM() });
+        var satelitSloj = new ol.layer.Tile({ visible: false, source: new ol.source.XYZ({ url: 'https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}' }) });
+
+        function s(ime, vid = false) {
+            return new ol.layer.Tile({
+                visible: vid,
+                source: new ol.source.TileWMS({
+                    url: 'http://localhost:8080/geoserver/wms',
+                    params: {'LAYERS': 'Geoportal_PV:' + ime, 'TILED': true},
+                    serverType: 'geoserver'
+                })
+            });
+        }
+
+        var dmtSloj = s('DMT Opštine Pljevlja');
+        var nagibSloj = s('Nagib terena');
+        var aspectSloj = s('Aspect');
+        var puteviSloj = s('Putevi', true);
+        var objektiSloj = s('Objekti u Pljevljima');
+        var izohipseSloj = s('Izohipse');
+        var graniceSloj = s('Granice opštine Pljevlja(poligon)', true);
+
+        var measureSource = new ol.source.Vector();
+        var measureLayer = new ol.layer.Vector({ source: measureSource, style: new ol.style.Style({ stroke: new ol.style.Stroke({ color: '#ffcc33', width: 3 }) }) });
+        var overlay = new ol.Overlay({ element: document.getElementById('popup'), autoPan: true });
+
+        var map = new ol.Map({
+            target: 'map',
+            layers: [osmSloj, satelitSloj, dmtSloj, nagibSloj, aspectSloj, measureLayer, graniceSloj, izohipseSloj, puteviSloj, objektiSloj],
+            overlays: [overlay],
+            view: new ol.View({ center: ol.proj.fromLonLat([19.35, 43.35]), zoom: 12 })
+        });
+
+        // --- PAMETNE LEGENDE ---
+        function updateUI() {
+            var active = document.getElementById('dmtCheck').checked || document.getElementById('nagibCheck').checked || document.getElementById('aspectCheck').checked;
+            document.getElementById('legend-wrapper').style.display = active ? 'block' : 'none';
+        }
+
+        function setupLayer(checkId, legId, layer) {
+            document.getElementById(checkId).onchange = function() {
+                layer.setVisible(this.checked);
+                document.getElementById(legId).style.display = this.checked ? 'block' : 'none';
+                updateUI();
+            };
+        }
+
+        setupLayer('dmtCheck', 'leg-dmt', dmtSloj);
+        setupLayer('nagibCheck', 'leg-nagib', nagibSloj);
+        setupLayer('aspectCheck', 'leg-aspect', aspectSloj);
+
+        document.getElementById('osmCheck').onchange = function() { osmSloj.setVisible(this.checked); };
+        document.getElementById('satelitCheck').onchange = function() { satelitSloj.setVisible(this.checked); };
+        document.getElementById('puteviCheck').onchange = function() { puteviSloj.setVisible(this.checked); };
+        document.getElementById('objektiCheck').onchange = function() { objektiSloj.setVisible(this.checked); };
+        document.getElementById('izohipseCheck').onchange = function() { izohipseSloj.setVisible(this.checked); };
+        document.getElementById('graniceCheck').onchange = function() { graniceSloj.setVisible(this.checked); };
+
+        // --- PRETRAGA ---
+        function pretrazi() {
+            var q = document.getElementById('searchInput').value;
+            fetch('https://nominatim.openstreetmap.org/search?format=json&q=' + q + ' Pljevlja')
+                .then(r => r.json()).then(d => {
+                    if(d.length > 0) map.getView().animate({ center: ol.proj.fromLonLat([d[0].lon, d[0].lat]), zoom: 16 });
+                });
+        }
+
+        // --- IDENTIFIKACIJA (KLIK) ---
+        map.on('singleclick', function (evt) {
+            var url = puteviSloj.getSource().getFeatureInfoUrl(evt.coordinate, map.getView().getResolution(), 'EPSG:3857', {'INFO_FORMAT': 'application/json'});
+            if (url) {
+                fetch(url).then(r => r.json()).then(data => {
+                    if(data.features.length > 0) {
+                        var props = data.features[0].properties;
+                        var content = "<strong>Informacije:</strong><hr>";
+                        for (var key in props) { if(key !== 'bbox' && props[key]) content += "<b>" + key + ":</b> " + props[key] + "<br>"; }
+                        document.getElementById('popup-content').innerHTML = content;
+                        document.getElementById('popup').style.display = 'block';
+                        overlay.setPosition(evt.coordinate);
+                    } else { overlay.setPosition(undefined); }
+                });
+            }
+        });
+
+        // --- MJERENJE ---
+        var draw;
+        function startMeasure(type) {
+            map.removeInteraction(draw);
+            draw = new ol.interaction.Draw({ source: measureSource, type: type });
+            map.addInteraction(draw);
+            draw.on('drawend', function(e) {
+                var g = e.feature.getGeometry();
+                var res = type === 'Polygon' ? (g.getArea()/1000000).toFixed(2) + ' km²' : (g.getLength()/1000).toFixed(2) + ' km';
+                alert("Rezultat: " + res);
+                map.removeInteraction(draw);
+            });
+        }
+        function clearMeasure() { measureSource.clear(); map.removeInteraction(draw); }
+    </script>
+</body>
+</html>
