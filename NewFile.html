@@ -105,15 +105,15 @@
     <div id="legend-wrapper">
         <div id="leg-dmt" class="legend-card" style="display:none;">
             <span><i class="fas fa-layer-group"></i> Legenda: DMT</span>
-            <img src="http://localhost:8080/geoserver/wms?REQUEST=GetLegendGraphic&VERSION=1.0.0&FORMAT=image/png&LAYER=Geoportal_PV:DMT Opštine Pljevlja">
+            <img src="https://subtly-dicing-halt.ngrok-free.dev/geoserver/wms?REQUEST=GetLegendGraphic&VERSION=1.0.0&FORMAT=image/png&LAYER=Geoportal_PV:DMT Opštine Pljevlja">
         </div>
         <div id="leg-nagib" class="legend-card" style="display:none;">
             <span><i class="fas fa-mountain"></i> Legenda: Nagib</span>
-            <img src="http://localhost:8080/geoserver/wms?REQUEST=GetLegendGraphic&VERSION=1.0.0&FORMAT=image/png&LAYER=Geoportal_PV:Nagib terena">
+            <img src="https://subtly-dicing-halt.ngrok-free.dev/geoserver/wms?REQUEST=GetLegendGraphic&VERSION=1.0.0&FORMAT=image/png&LAYER=Geoportal_PV:Nagib terena">
         </div>
         <div id="leg-aspect" class="legend-card" style="display:none;">
             <span><i class="fas fa-compass"></i> Legenda: Ekspozicija</span>
-            <img src="http://localhost:8080/geoserver/wms?REQUEST=GetLegendGraphic&VERSION=1.0.0&FORMAT=image/png&LAYER=Geoportal_PV:Aspect">
+            <img src="https://subtly-dicing-halt.ngrok-free.dev/geoserver/wms?REQUEST=GetLegendGraphic&VERSION=1.0.0&FORMAT=image/png&LAYER=Geoportal_PV:Aspect">
         </div>
     </div>
 
@@ -136,7 +136,7 @@
             return new ol.layer.Tile({
                 visible: vid,
                 source: new ol.source.TileWMS({
-                    url: 'http://localhost:8080/geoserver/wms',
+                    url: 'https://subtly-dicing-halt.ngrok-free.dev/geoserver/wms',
                     params: {'LAYERS': 'Geoportal_PV:' + ime, 'TILED': true},
                     serverType: 'geoserver'
                 })
